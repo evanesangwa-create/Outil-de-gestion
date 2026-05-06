@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Dépenses</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: radial-gradient(circle at top left, rgba(144, 238, 144, 0.4), transparent 35%),
+                        linear-gradient(180deg, rgba(235, 255, 235, 0.95) 0%, rgba(220, 245, 220, 0.95) 45%, rgba(205, 235, 205, 0.95) 100%);
+            color: #1c2430;
+        }
+        .login-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .login-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .logo-section {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .logo-upload {
+            margin-bottom: 10px;
+        }
+        .logo-display {
+            max-width: 200px;
+            max-height: 100px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .dashboard-header {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.04);
+        }
+        .totals {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .total-item {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin: 0 5px;
+            background: #f8f9fa;
+        }
+        .chart-container {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+        }
+        form {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button {
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            margin-right: 10px;
+            width: auto;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .search {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .search input {
+            flex: 1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .action-btn {
+            padding: 6px 12px;
+            margin: 0 2px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .edit-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+        .edit-btn:hover {
+            background-color: #0b7dda;
+        }
+        .delete-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        .delete-btn:hover {
+            background-color: #d32f2f;
+        }
+        .export-btn {
+            background-color: #FF9800;
+            color: white;
+        }
+        .export-btn:hover {
+            background-color: #e68900;
+        }
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .logout-btn:hover {
+            background-color: #c82333;
+        }
+        .menu-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            z-index: 999;
+            font-size: 18px;
+        }
+        .menu-toggle:hover {
+            background-color: #45a049;
+        }
+        .sidebar-menu {
+            position: fixed;
+            left: -300px;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(180deg, rgba(76, 175, 80, 0.95) 0%, rgba(56, 142, 60, 0.95) 100%);
+            color: white;
+            overflow-y: auto;
+            transition: left 0.3s ease;
+            z-index: 998;
+            padding-top: 60px;
+        }
+        .sidebar-menu.active {
+            left: 0;
+        }
+        .sidebar-menu ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .sidebar-menu li {
+            margin: 0;
+        }
+        .sidebar-menu a {
+            display: block;
+            padding: 16px 20px;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            border-left: 4px solid transparent;
+        }
+        .sidebar-menu a:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-left-color: white;
+        }
+        .sidebar-menu a.active {
+            background-color: rgba(255, 255, 255, 0.25);
+            border-left-color: white;
+            font-weight: bold;
+        }
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+        .report-hero {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 24px;
+            background: linear-gradient(135deg, rgba(32, 124, 229, 0.12), rgba(17, 82, 147, 0.08));
+            border: 1px solid rgba(17, 82, 147, 0.12);
+            border-radius: 20px;
+        }
+        .report-hero h3 {
+            margin: 0 0 12px 0;
+            color: #0f3b73;
+            font-size: 1.45rem;
+        }
+        .report-hero p {
+            margin: 0;
+            line-height: 1.7;
+            color: #334155;
+        }
+        .report-hero svg {
+            width: 100%;
+            height: auto;
+            max-height: 220px;
+        }
+        .treasury-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0 10px 0;
+            align-items: flex-end;
+        }
+        .treasury-form label {
+            flex: 1 1 200px;
+            display: block;
+            color: #1c2430;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .treasury-form input,
+        .treasury-form select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        .treasury-form button {
+            background-color: #1565c0;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .treasury-form button:hover {
+            background-color: #0d47a1;
+        }
+        .category-input {
+            margin-bottom: 15px;
+        }
+        .category-input label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .category-input select {
+            width: 100%;
+            border-radius: 4px;
+        }
+        .dashboard-panel {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(236, 244, 255, 0.9));
+            box-shadow: 0 16px 40px rgba(31, 64, 125, 0.08);
+        }
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(170px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+        .dashboard-card {
+            padding: 24px;
+            border-radius: 22px;
+            border: 1px solid rgba(100, 116, 139, 0.12);
+            background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(237, 244, 255, 0.8));
+            box-shadow: 0 14px 28px rgba(15, 35, 80, 0.06);
+        }
+        .dashboard-card h4 {
+            margin: 0 0 12px 0;
+            font-size: 1rem;
+            color: #334155;
+            letter-spacing: 0.01em;
+        }
+        .dashboard-card strong {
+            display: block;
+            font-size: 2rem;
+            color: #084298;
+            margin-bottom: 6px;
+        }
+        .dashboard-charts {
+            display: grid;
+            gap: 24px;
+            grid-template-columns: 1fr 1fr;
+        }
+        .chart-card {
+            padding: 22px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(247, 250, 255, 0.95), rgba(229, 241, 255, 0.9));
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+        }
+        .chart-card h3 {
+            margin: 0 0 14px 0;
+            font-size: 1rem;
+            color: #0f172a;
+        }
+        @media (max-width: 900px) {
+            .dashboard-cards,
+            .dashboard-charts {
+                grid-template-columns: 1fr;
+            }
+        }
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .kpi-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            border-left: 4px solid #4CAF50;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        .kpi-card.positive {
+            border-left-color: #4CAF50;
+        }
+        .kpi-card.negative {
+            border-left-color: #f44336;
+        }
+        .kpi-card.warning {
+            border-left-color: #ff9800;
+        }
+        .kpi-card.info {
+            border-left-color: #2196F3;
+        }
+        .kpi-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .kpi-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1c2430;
+            margin: 10px 0;
+        }
+        .kpi-change {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+        .kpi-change.positive {
+            color: #4CAF50;
+        }
+        .kpi-change.negative {
+            color: #f44336;
+        }
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1c2430;
+            margin: 30px 0 20px 0;
+            border-bottom: 3px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .alert-box {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 4px solid #ff9800;
+            background: #fff3cd;
+        }
+        .alert-box.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+            color: #c62828;
+        }
+        .alert-box.success {
+            border-left-color: #4CAF50;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .detail-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .detail-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+        }
+        .detail-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .detail-table tr:hover {
+            background-color: #f5f5f5;
+        }
+        .period-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .period-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .period-btn.active {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        .period-btn:hover {
+            border-color: #4CAF50;
+        }
+        .chart-wrapper {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .comparison-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .comparison-box h3 {
+            margin-top: 0;
+            color: #1c2430;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+        .metric-label {
+            font-weight: 600;
+            color: #666;
+        }
+        .metric-value {
+            font-weight: bold;
+            color: #1c2430;
+        }
+        .edit-btn-dashboard {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        .edit-btn-dashboard:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #4CAF50;
+        }
+        .modal-header h3 {
+            margin: 0;
+            color: #1c2430;
+            font-size: 24px;
+        }
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        .modal-footer {
+            text-align: right;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+        .modal-btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+        .modal-btn-primary:hover {
+            background: #45a049;
+        }
+        .modal-btn-secondary {
+            background: #f44336;
+            color: white;
+        }
+        .modal-btn-secondary:hover {
+            background: #d32f2f;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #1c2430;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <button class="menu-toggle" id="menu-toggle">☰ Menu</button>
+    <nav class="sidebar-menu" id="sidebar-menu">
+        <ul>
+            <li><a href="#" data-section="dashboard">📊 Tableau de Bord</a></li>
+            <li><a href="#" data-section="form">Ajouter Dépense</a></li>
+            <li><a href="#" data-section="table">Tableau</a></li>
+            <li><a href="#" data-section="rapport-financier">Rapport Financier</a></li>
+            <li><a href="#" data-section="budget-planning">Planification de Budget</a></li>
+            <li><a href="#" data-section="export">Exporter</a></li>
+        </ul>
+    </nav>
+
+    <button class="logout-btn" id="logout-btn">Déconnexion</button>
+        <button class="logout-btn" id="reset-btn" style="right: 140px; background-color: #ff9800;">Réinitialiser</button>
+    <div class="section active" id="section-logo">
+        <h1>Gestion des Dépenses</h1>
+        <div class="totals">
+            <div class="total-item">
+                <label for="total-entree">Entrée :</label>
+                <input type="number" id="total-entree" step="0.01" min="0">
+            </div>
+            <div class="total-item">
+                <label for="total-sortie">Sortie :</label>
+                <input type="number" id="total-sortie" step="0.01" min="0">
+            </div>
+            <div class="total-item">
+                <label>Solde restant :</label>
+                <span id="solde-restant">0.00</span> $
+            </div>
+            <div class="total-item">
+                <label>Total Dépenses Effectuées :</label>
+                <span id="total-effectue">0.00</span> $
+            </div>
+        </div>
+        <form id="expense-form-dashboard" style="margin-bottom: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9;">
+            <h2 id="form-title-dashboard">Ajouter une Dépense</h2>
+            <label for="date-dashboard">Date:</label>
+            <input type="date" id="date-dashboard" required>
+            <label for="libelle-dashboard">Libellé:</label>
+            <input type="text" id="libelle-dashboard" required>
+            <div class="category-input">
+                <label for="category-dashboard">Catégorie:</label>
+                <select id="category-dashboard" required>
+                    <option value="Charges fixes">Charges fixes</option>
+                    <option value="Charges de personnel">Charges de personnel</option>
+                    <option value="Charges administratives">Charges administratives</option>
+                    <option value="Autres charges">Autres charges</option>
+                </select>
+            </div>
+            <label for="montant-dashboard">Montant:</label>
+            <input type="number" id="montant-dashboard" step="0.01" required>
+            <button type="submit" id="submit-btn-dashboard">Ajouter</button>
+            <button type="button" id="cancel-btn-dashboard" style="display: none;">Annuler</button>
+        </form>
+        <div class="dashboard-panel">
+            <div class="dashboard-cards">
+                <div class="dashboard-card">
+                    <h4>Total Dépenses</h4>
+                    <strong id="dashboard-total-expenses">0.00 $</strong>
+                    <span>Somme de toutes les dépenses saisies</span>
+                </div>
+                <div class="dashboard-card">
+                    <h4>Total Sorties</h4>
+                    <strong id="dashboard-total-outputs">0.00 $</strong>
+                    <span>Sorties financières définies manuellement</span>
+                </div>
+                <div class="dashboard-card">
+                    <h4>Solde Restant</h4>
+                    <strong id="dashboard-remaining-balance">0.00 $</strong>
+                    <span>Disponible après charges et sorties</span>
+                </div>
+            </div>
+            <div class="dashboard-charts">
+                <div class="chart-card">
+                    <h3>Histogramme des catégories de dépenses</h3>
+                    <canvas id="dashboardBarChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Répartition sectorielle</h3>
+                    <canvas id="dashboardPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section" id="section-dashboard">
+        <h1>📊 Tableau de Bord Financier</h1>
+        <button type="button" id="download-dashboard-btn" class="export-btn" style="width: auto; padding: 12px 24px; font-size: 14px; margin: 10px 0 20px 0;">Télécharger le dashboard</button>
+        
+        <!-- Période sélection -->
+        <div class="period-selector">
+            <button class="period-btn active" data-period="month">Ce Mois</button>
+            <button class="period-btn" data-period="quarter">Ce Trimestre</button>
+            <button class="period-btn" data-period="year">Cette Année</button>
+            <button class="period-btn" data-period="all">Tout</button>
+        </div>
+
+        <!-- KPI Section -->
+        <h2 class="section-title">Indicateurs Clés (KPI Financiers) 
+            <button class="edit-btn-dashboard" onclick="editKPISection()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">✏️ Modifier</button>
+        </h2>
+        <div class="kpi-container">
+            <div class="kpi-card positive">
+                <div class="kpi-label">💰 Chiffre d'Affaires</div>
+                <div class="kpi-value" id="kpi-revenue">0.00 $</div>
+                <div class="kpi-change positive" id="kpi-revenue-change">+0.00 $</div>
+            </div>
+            <div class="kpi-card negative">
+                <div class="kpi-label">📉 Dépenses Totales</div>
+                <div class="kpi-value" id="kpi-expenses">0.00 $</div>
+                <div class="kpi-change negative" id="kpi-expenses-change">+0.00 $</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">📊 Résultat Net</div>
+                <div class="kpi-value" id="kpi-net-result">0.00 $</div>
+                <div class="kpi-change" id="kpi-net-result-change">+0.00%</div>
+            </div>
+            <div class="kpi-card warning">
+                <div class="kpi-label">🏦 Trésorerie Disponible</div>
+                <div class="kpi-value" id="kpi-treasury">0.00 $</div>
+                <div class="kpi-change" id="kpi-treasury-change">+0.00%</div>
+            </div>
+            <div class="kpi-card positive">
+                <div class="kpi-label">📈 Marge Bénéficiaire</div>
+                <div class="kpi-value" id="kpi-margin">0.00%</div>
+                <div class="kpi-change positive" id="kpi-margin-change">+0.00%</div>
+            </div>
+        </div>
+
+        <!-- Suivi des Revenus -->
+        <h2 class="section-title">📱 Suivi des Revenus 
+            <button class="edit-btn-dashboard" onclick="editRevenueSection()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">➕ Ajouter Revenu</button>
+        </h2>
+        <div class="chart-wrapper">
+            <canvas id="revenueChart" height="80"></canvas>
+        </div>
+
+        <!-- Suivi des Dépenses -->
+        <h2 class="section-title">💸 Suivi des Dépenses 
+            <button class="edit-btn-dashboard" onclick="editExpenseSection()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">➕ Ajouter Dépense</button>
+        </h2>
+        <div class="chart-wrapper">
+            <canvas id="expenseChart" height="80"></canvas>
+        </div>
+
+        <!-- Analyse Périodique -->
+        <h2 class="section-title">📅 Analyse Périodique 
+            <button class="edit-btn-dashboard" onclick="editPeriodAnalysis()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">📊 Modifier</button>
+        </h2>
+        <div class="comparison-grid">
+            <div class="comparison-box">
+                <h3>Ce Mois</h3>
+                <div class="metric-row">
+                    <span class="metric-label">Revenus:</span>
+                    <span class="metric-value" id="period-revenue-month">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Dépenses:</span>
+                    <span class="metric-value" id="period-expense-month">0.00 $</span>
+                </div>
+                <div class="metric-row" style="border-bottom: 2px solid #4CAF50; font-size: 16px;">
+                    <span class="metric-label">Solde:</span>
+                    <span class="metric-value" id="period-balance-month">0.00 $</span>
+                </div>
+            </div>
+            <div class="comparison-box">
+                <h3>Mois Précédent</h3>
+                <div class="metric-row">
+                    <span class="metric-label">Revenus:</span>
+                    <span class="metric-value" id="period-revenue-prev">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Dépenses:</span>
+                    <span class="metric-value" id="period-expense-prev">0.00 $</span>
+                </div>
+                <div class="metric-row" style="border-bottom: 2px solid #4CAF50; font-size: 16px;">
+                    <span class="metric-label">Solde:</span>
+                    <span class="metric-value" id="period-balance-prev">0.00 $</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparaison Budgétaire vs Réalité -->
+        <h2 class="section-title">🎯 Comparaison Budgétaire vs Réalité 
+            <button class="edit-btn-dashboard" onclick="editBudgetSection()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">💰 Gérer Budget</button>
+        </h2>
+        <div class="chart-wrapper">
+            <canvas id="budgetComparisonChart" height="80"></canvas>
+        </div>
+
+        <!-- Gestion de la Trésorerie -->
+        <h2 class="section-title">💳 Gestion de la Trésorerie 
+            <button class="edit-btn-dashboard" onclick="editTreasurySection()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">🏦 Modifier</button>
+        </h2>
+        <div class="comparison-grid">
+            <div class="comparison-box">
+                <h3>Prévisions de Trésorerie</h3>
+                <div class="metric-row">
+                    <span class="metric-label">Solde Initial:</span>
+                    <span class="metric-value" id="treasury-initial">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Entrées Prévues:</span>
+                    <span class="metric-value" id="treasury-inflows">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Sorties Prévues:</span>
+                    <span class="metric-value" id="treasury-outflows">0.00 $</span>
+                </div>
+                <div class="metric-row" style="border-bottom: 2px solid #4CAF50; font-size: 16px;">
+                    <span class="metric-label">Solde Final:</span>
+                    <span class="metric-value" id="treasury-final">0.00 $</span>
+                </div>
+            </div>
+            <div class="comparison-box">
+                <h3>Situation Actuelle</h3>
+                <div class="metric-row">
+                    <span class="metric-label">Trésorerie Disponible:</span>
+                    <span class="metric-value" id="current-treasury">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Dettes Totales:</span>
+                    <span class="metric-value" id="total-debts">0.00 $</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Ratio Liquidité:</span>
+                    <span class="metric-value" id="liquidity-ratio">0.00</span>
+                </div>
+                <div class="metric-row" style="border-bottom: 2px solid #4CAF50; font-size: 16px;">
+                    <span class="metric-label">Status:</span>
+                    <span class="metric-value" id="treasury-status">✓ Sain</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertes et Écarts -->
+        <h2 class="section-title">⚠️ Analyse des Écarts et Alertes</h2>
+        <div id="alerts-container">
+            <!-- Les alertes seront générées dynamiquement -->
+        </div>
+
+        <!-- Visualisation Graphique des Catégories -->
+        <h2 class="section-title">📊 Visualisation Graphique</h2>
+        <div class="chart-wrapper">
+            <canvas id="categoryDistributionChart" height="100"></canvas>
+        </div>
+
+        <!-- Détail par Catégorie/Activité -->
+        <h2 class="section-title">🔍 Détail par Catégorie 
+            <button class="edit-btn-dashboard" onclick="editCategoryDetails()" style="float: right; margin-top: -5px; padding: 8px 16px; font-size: 12px;">📝 Modifier</button>
+        </h2>
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Catégorie</th>
+                    <th>Montant Dépensé ($)</th>
+                    <th>Pourcentage (%)</th>
+                    <th>Tendance</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="category-detail-body">
+                <!-- Les données seront générées dynamiquement -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" id="section-form">
+        <form id="expense-form">
+            <h2 id="form-title">Ajouter une Dépense</h2>
+            <label for="date">Date:</label>
+            <input type="date" id="date" required>
+            <label for="libelle">Libellé:</label>
+            <input type="text" id="libelle" required>
+            <div class="category-input">
+                <label for="category">Catégorie:</label>
+                <select id="category" required>
+                    <option value="Charges fixes">Charges fixes</option>
+                    <option value="Charges de personnel">Charges de personnel</option>
+                    <option value="Charges administratives">Charges administratives</option>
+                    <option value="Autres charges">Autres charges</option>
+                </select>
+            </div>
+            <label for="montant">Montant:</label>
+            <input type="number" id="montant" step="0.01" required>
+            <button type="submit" id="submit-btn">Ajouter</button>
+            <button type="button" id="cancel-btn" style="display: none;">Annuler</button>
+        </form>
+    </div>
+
+    <div class="section" id="section-chart">
+        <div class="chart-container">
+            <h2>Présentation des Données</h2>
+            <canvas id="expensesChart"></canvas>
+        </div>
+    </div>
+
+    <div class="section" id="section-table">
+        <div class="search">
+            <input type="text" id="search-input" placeholder="Rechercher par libellé...">
+            <button type="button" id="search-btn">Rechercher</button>
+            <button type="button" id="clear-search-btn">Effacer Recherche</button>
+        </div>
+        <h2>Vue d'Ensemble des Dépenses</h2>
+        <table id="expenses-table">
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Date</th>
+                    <th>Libellé</th>
+                    <th>Catégorie</th>
+                    <th>Montant Total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="expenses-body">
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" id="section-export">
+        <h2>Exporter les données</h2>
+        <button type="button" id="export-full-btn" class="export-btn" style="width: auto; padding: 15px 30px; font-size: 16px; margin-top: 20px;">Télécharger Excel</button>
+    </div>
+
+    <div class="section" id="section-rapport-financier">
+        <h2>Rapport Financier</h2>
+        <div class="report-hero">
+            <div>
+                <h3>Rapport financier professionnel</h3>
+                <p>Tableau de bord adapté, clair et structuré pour suivre les charges, la trésorerie et les indicateurs clés. Les données du tableau de dépenses sont désormais alignées avec les informations saisies dans le formulaire.</p>
+            </div>
+            <svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="barGradient" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stop-color="#2571d0" />
+                        <stop offset="100%" stop-color="#70b0ff" />
+                    </linearGradient>
+                </defs>
+                <rect x="20" y="170" width="80" height="70" rx="14" fill="#dbe9ff" />
+                <rect x="120" y="120" width="80" height="120" rx="14" fill="url(#barGradient)" />
+                <rect x="220" y="90" width="80" height="150" rx="14" fill="#4f8ff5" />
+                <rect x="320" y="60" width="80" height="180" rx="14" fill="#1f5ec6" />
+                <rect x="420" y="130" width="80" height="110" rx="14" fill="#4987f4" />
+                <line x1="20" y1="220" x2="520" y2="220" stroke="#7b8ca3" stroke-width="4" opacity="0.5"/>
+                <line x1="20" y1="200" x2="520" y2="200" stroke="#cbd4e6" stroke-width="2"/>
+                <circle cx="120" cy="120" r="8" fill="#1f5ec6" />
+                <circle cx="220" cy="90" r="8" fill="#1f5ec6" />
+                <circle cx="320" cy="60" r="8" fill="#1f5ec6" />
+                <circle cx="420" cy="130" r="8" fill="#1f5ec6" />
+                <path d="M 120 120 C 160 100 180 90 220 90 C 260 90 300 80 320 60 C 360 30 400 35 420 130" fill="none" stroke="#1f5ec6" stroke-width="5" stroke-linecap="round" />
+            </svg>
+        </div>
+        <div class="financial-summary" style="display: flex; justify-content: space-between; margin-bottom: 30px; gap: 20px; flex-wrap: wrap;">
+            <div class="summary-card" style="flex: 1; min-width: 220px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f8f9fa; text-align: center;">
+                <h3 style="margin: 0 0 10px 0; color: #4CAF50;">Total Entrées</h3>
+                <p style="font-size: 24px; font-weight: bold; margin: 0; color: #2e7d32;" id="financial-total-entree">0.00 $</p>
+                <p style="margin: 8px 0 0 0; color: #555;">Budget prévu pour la période</p>
+            </div>
+            <div class="summary-card" style="flex: 1; min-width: 220px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f8f9fa; text-align: center;">
+                <h3 style="margin: 0 0 10px 0; color: #f44336;">Total Sorties</h3>
+                <p style="font-size: 24px; font-weight: bold; margin: 0; color: #c62828;" id="financial-total-sortie">0.00 $</p>
+                <p style="margin: 8px 0 0 0; color: #555;">Dépenses réelles réalisées</p>
+            </div>
+            <div class="summary-card" style="flex: 1; min-width: 220px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f8f9fa; text-align: center;">
+                <h3 style="margin: 0 0 10px 0; color: #2196F3;">Solde Net</h3>
+                <p style="font-size: 24px; font-weight: bold; margin: 0;" id="financial-solde-net">0.00 $</p>
+                <p style="margin: 8px 0 0 0; color: #555;">Disponibilité financière après charges</p>
+            </div>
+        </div>
+
+        <section style="margin-bottom: 35px;">
+            <h3>1. Tableau des dépenses (charges)</h3>
+            <table id="charges-table" style="width: 100%; border-collapse: collapse; background: white; margin-top: 15px;">
+                <thead>
+                    <tr style="background-color: #f2f2f2;">
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">N</th>
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Catégorie de dépenses</th>
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Prévisions ($)</th>
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Réalisé ($)</th>
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Écart</th>
+                        <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Observation</th>
+                    </tr>
+                </thead>
+                <tbody id="charges-body">
+                </tbody>
+            </table>
+        </section>
+
+        <section style="margin-bottom: 35px; display: grid; gap: 20px;">
+            <div>
+                <h3>2. Tableau résumé financier</h3>
+                <table id="resume-table" style="width: 100%; border-collapse: collapse; background: white; margin-top: 15px;">
+                    <thead>
+                        <tr style="background-color: #f2f2f2;">
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Indicateur</th>
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Montant ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resume-body">
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <h3>3. Tableau de trésorerie</h3>
+                <div class="treasury-form">
+                    <div>
+                        <label for="tresorerie-month">Mois</label>
+                        <input type="text" id="tresorerie-month" placeholder="Ex: 2026-05" />
+                    </div>
+                    <div>
+                        <label for="tresorerie-solde-initial">Solde Initial</label>
+                        <input type="number" id="tresorerie-solde-initial" step="0.01" placeholder="0.00" />
+                    </div>
+                    <div>
+                        <label for="tresorerie-entrees">Entrées</label>
+                        <input type="number" id="tresorerie-entrees" step="0.01" placeholder="0.00" />
+                    </div>
+                    <div>
+                        <label for="tresorerie-sorties">Sorties</label>
+                        <input type="number" id="tresorerie-sorties" step="0.01" placeholder="0.00" />
+                    </div>
+                    <button type="button" id="add-tresorerie-row">Ajouter ligne trésorerie</button>
+                </div>
+                <table id="tresorerie-table" style="width: 100%; border-collapse: collapse; background: white; margin-top: 15px;">
+                    <thead>
+                        <tr style="background-color: #f2f2f2;">
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Mois</th>
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Solde Initial</th>
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Entrées</th>
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Sorties</th>
+                            <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Solde final</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tresorerie-body">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section style="margin-bottom: 35px;">
+            <h3>Synthèse du rapport</h3>
+            <p id="rapport-synthese" style="line-height: 1.7; color: #333; background: #fdfdfd; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                Le rapport financier présente un état clair des mouvements réalisés sur la période, ainsi que les charges, le solde net et la trésorerie. Les indicateurs montrent l’évolution des dépenses et la santé de la trésorerie.
+            </p>
+        </section>
+
+        <button type="button" id="download-report-btn" class="export-btn" style="width: auto; padding: 15px 30px; font-size: 16px; margin-top: 10px;">Télécharger le rapport Excel</button>
+    </div>
+
+    <div class="section" id="section-budget-planning">
+        <h2>Planification de Budget</h2>
+        <p>Établissez et suivez votre budget prévisionnel par catégorie de dépenses. Comparez vos prévisions avec les dépenses réalisées pour une meilleure gestion financière.</p>
+        <div class="budget-form" style="margin-bottom: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9;">
+            <h3>Ajouter/Modifier une Prévision Budgétaire</h3>
+            <label for="budget-category">Catégorie:</label>
+            <select id="budget-category" required>
+                <option value="Charges fixes">Charges fixes</option>
+                <option value="Charges de personnel">Charges de personnel</option>
+                <option value="Charges administratives">Charges administratives</option>
+                <option value="Autres charges">Autres charges</option>
+            </select>
+            <label for="budget-forecast">Prévision Budgétaire ($):</label>
+            <input type="number" id="budget-forecast" step="0.01" min="0" required>
+            <button type="button" id="add-budget-btn">Ajouter/Modifier Prévision</button>
+        </div>
+        <table id="budget-table" style="width: 100%; border-collapse: collapse; background: white; margin-top: 20px;">
+            <thead>
+                <tr style="background-color: #f2f2f2;">
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Catégorie</th>
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Prévision ($)</th>
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Réalisé ($)</th>
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Écart ($)</th>
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Écart (%)</th>
+                    <th style="border: 1px solid #ddd; padding: 12px; text-align: left; font-weight: bold;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="budget-body">
+            </tbody>
+        </table>
+        <div class="budget-summary" style="margin-top: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9;">
+            <h3>Résumé Budgétaire</h3>
+            <p><strong>Total Prévision :</strong> <span id="total-budget-forecast">0.00 $</span></p>
+            <p><strong>Total Réalisé :</strong> <span id="total-budget-realized">0.00 $</span></p>
+            <p><strong>Écart Total :</strong> <span id="total-budget-variance">0.00 $</span></p>
+            <p><strong>Écart Total (%) :</strong> <span id="total-budget-variance-percent">0.00 %</span></p>
+        </div>
+    </div>
+
+    <div class="login-container" id="login-container">
+        <div class="login-form">
+            <h2>Connexion</h2>
+            <label for="login-email">Adresse Email:</label>
+            <input type="email" id="login-email" required>
+            <label for="login-password">Mot de passe :</label>
+            <input type="password" id="login-password" required>
+            <label for="login-phone">Numéro de téléphone :</label>
+            <input type="tel" id="login-phone" placeholder="+33 6 12 34 56 78" required>
+            <button id="login-btn">Se Connecter</button>
+        </div>
+    </div>
+
+    <script>
+        // Menu functionality
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebarMenu = document.getElementById('sidebar-menu');
+        const menuLinks = document.querySelectorAll('[data-section]');
+        const sections = document.querySelectorAll('.section');
+
+        menuToggle.addEventListener('click', () => {
+            sidebarMenu.classList.toggle('active');
+        });
+
+        menuLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.getAttribute('data-section');
+                
+                // Hide all sections
+                sections.forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Show selected section
+                document.getElementById(`section-${sectionId}`).classList.add('active');
+                
+                // Refresh content when switching sections
+                if (sectionId === 'table') {
+                    renderExpenses('');
+                } else if (sectionId === 'rapport-financier') {
+                    updateFinancialReport();
+                } else if (sectionId === 'budget-planning') {
+                    renderBudgetTable();
+                }
+                
+                // Update active menu link
+                menuLinks.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+                
+                // Close menu
+                sidebarMenu.classList.remove('active');
+            });
+        });
+
+        // Login functionality
+        const loginContainer = document.getElementById('login-container');
+        const loginEmail = document.getElementById('login-email');
+        const loginPassword = document.getElementById('login-password');
+        const loginPhone = document.getElementById('login-phone');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const body = document.body;
+
+        function checkLogin() {
+            const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+            if (!loggedInUser || !loggedInUser.email) {
+                loginContainer.style.display = 'flex';
+                body.style.overflow = 'hidden';
+            } else {
+                loginContainer.style.display = 'none';
+                body.style.overflow = 'auto';
+            }
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const email = loginEmail.value.trim();
+            const password = loginPassword.value.trim();
+            const phone = loginPhone.value.trim();
+            if (email && password && phone) {
+                const user = { email, password, phone };
+                localStorage.setItem('loggedInUser', JSON.stringify(user));
+                checkLogin();
+            } else {
+                alert('Veuillez renseigner votre email, mot de passe et numéro de téléphone.');
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('loggedInUser');
+            checkLogin();
+        });
+
+        const resetBtn = document.getElementById('reset-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', resetAllData);
+        }
+
+        // Main app variables
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+        let expenseId = expenses.length > 0 ? Math.max(...expenses.map(e => e.id)) + 1 : 1;
+        let editingId = null;
+        let chart;
+        let dashboardBarChart;
+        let dashboardPieChart;
+
+        // Budget planning variables
+        let budgetForecasts = JSON.parse(localStorage.getItem('budgetForecasts')) || {};
+
+        const budgetCategorySelect = document.getElementById('budget-category');
+        const budgetForecastInput = document.getElementById('budget-forecast');
+        const addBudgetBtn = document.getElementById('add-budget-btn');
+        const budgetBody = document.getElementById('budget-body');
+        const totalBudgetForecast = document.getElementById('total-budget-forecast');
+        const totalBudgetRealized = document.getElementById('total-budget-realized');
+        const totalBudgetVariance = document.getElementById('total-budget-variance');
+        const totalBudgetVariancePercent = document.getElementById('total-budget-variance-percent');
+
+        const totalEntreeInput = document.getElementById('total-entree');
+        const totalSortieInput = document.getElementById('total-sortie');
+        const soldeRestantSpan = document.getElementById('solde-restant');
+        const totalEffectueSpan = document.getElementById('total-effectue');
+        const dashboardExpenseCount = null;
+        const dashboardTotalExpense = null;
+        const dashboardTotalEntree = null;
+        const dashboardTotalSortie = null;
+        const dashboardSoldeRestant = null;
+        const expenseForm = document.getElementById('expense-form');
+        const formTitle = document.getElementById('form-title');
+        const submitBtn = document.getElementById('submit-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const categoryInput = document.getElementById('category');
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const exportBtn = document.getElementById('export-full-btn');
+        const downloadReportBtn = document.getElementById('download-report-btn');
+        const addTresorerieRowBtn = document.getElementById('add-tresorerie-row');
+        const tresorerieMonthInput = document.getElementById('tresorerie-month');
+        const tresorerieSoldeInitialInput = document.getElementById('tresorerie-solde-initial');
+        const tresorerieEntreesInput = document.getElementById('tresorerie-entrees');
+        const tresorerieSortiesInput = document.getElementById('tresorerie-sorties');
+        const dashboardTotalExpenses = document.getElementById('dashboard-total-expenses');
+        const dashboardTotalOutputs = document.getElementById('dashboard-total-outputs');
+        const dashboardRemainingBalance = document.getElementById('dashboard-remaining-balance');
+        const expensesBody = document.getElementById('expenses-body');
+        const logoUpload = document.getElementById('logo-upload');
+        const logoDisplay = document.getElementById('logo-display');
+        let treasuryRows = JSON.parse(localStorage.getItem('treasuryRows')) || [];
+
+        // Dashboard form elements
+        const expenseFormDashboard = document.getElementById('expense-form-dashboard');
+        const formTitleDashboard = document.getElementById('form-title-dashboard');
+        const submitBtnDashboard = document.getElementById('submit-btn-dashboard');
+        const cancelBtnDashboard = document.getElementById('cancel-btn-dashboard');
+        const categoryInputDashboard = document.getElementById('category-dashboard');
+
+        function updateSolde() {
+            const entree = parseFloat(totalEntreeInput.value) || 0;
+            const sortie = parseFloat(totalSortieInput.value) || 0;
+            const solde = entree - sortie;
+            soldeRestantSpan.textContent = solde.toFixed(2);
+            return solde;
+        }
+
+        function updateDashboard(totalEffectue, solde) {
+            const totalEntreesValue = parseFloat(totalEntreeInput.value) || 0;
+            const totalSortiesValue = parseFloat(totalSortieInput.value) || 0;
+            dashboardTotalExpenses.textContent = totalEffectue.toFixed(2) + ' $';
+            dashboardTotalOutputs.textContent = totalSortiesValue.toFixed(2) + ' $';
+            dashboardRemainingBalance.textContent = solde.toFixed(2) + ' $';
+
+            const categoryTotals = {};
+            expenses.forEach(expense => {
+                const cat = expense.category || 'Autres charges';
+                categoryTotals[cat] = (categoryTotals[cat] || 0) + parseFloat(expense.montant);
+            });
+
+            const categoryLabels = Object.keys(categoryTotals).length > 0 ? Object.keys(categoryTotals) : ['Aucune catégorie'];
+            const categoryValues = categoryLabels.map(label => categoryTotals[label] || 0);
+
+            const barCtx = document.getElementById('dashboardBarChart').getContext('2d');
+            const barData = {
+                labels: categoryLabels,
+                datasets: [{
+                    label: 'Dépenses par catégorie',
+                    data: categoryValues,
+                    backgroundColor: categoryLabels.map((label, index) => {
+                        const colors = ['rgba(37, 113, 208, 0.82)', 'rgba(21, 101, 192, 0.82)', 'rgba(16, 185, 129, 0.82)', 'rgba(59, 130, 246, 0.82)', 'rgba(234, 179, 8, 0.82)', 'rgba(239, 68, 68, 0.82)'];
+                        return colors[index % colors.length];
+                    }),
+                    borderColor: 'rgba(15, 23, 42, 0.12)',
+                    borderWidth: 2,
+                    borderRadius: 12,
+                    hoverBorderWidth: 3
+                }]
+            };
+
+            if (dashboardBarChart) {
+                dashboardBarChart.data = barData;
+                dashboardBarChart.update();
+            } else {
+                dashboardBarChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: barData,
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.parsed.y.toFixed(2) + ' $';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#334155' }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: { color: '#334155', callback: value => value + ' $' },
+                                grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const pieCtx = document.getElementById('dashboardPieChart').getContext('2d');
+            const pieData = {
+                labels: categoryLabels.length > 0 ? categoryLabels : ['Aucune catégorie'],
+                datasets: [{
+                    data: categoryValues.length > 0 ? categoryValues : [0],
+                    backgroundColor: categoryLabels.map((label, index) => {
+                        const colors = ['#2563eb', '#1d4ed8', '#10b981', '#f97316', '#8b5cf6', '#e11d48'];
+                        return colors[index % colors.length];
+                    }),
+                    hoverOffset: 18,
+                    borderWidth: 2,
+                    borderColor: '#f8fafc'
+                }]
+            };
+
+            if (dashboardPieChart) {
+                dashboardPieChart.data = pieData;
+                dashboardPieChart.update();
+            } else {
+                dashboardPieChart = new Chart(pieCtx, {
+                    type: 'doughnut',
+                    data: pieData,
+                    options: {
+                        responsive: true,
+                        cutout: '45%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: '#334155' } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.parsed + ' $';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateTotals() {
+            const totalEffectue = expenses.reduce((sum, expense) => sum + parseFloat(expense.montant), 0);
+            totalEffectueSpan.textContent = totalEffectue.toFixed(2);
+            updateFinancialReport(); // Update financial report when totals change
+            const solde = updateSolde();
+            updateDashboard(totalEffectue, solde);
+            return totalEffectue;
+        }
+
+        function renderExpenses(filter = '') {
+            expensesBody.innerHTML = '';
+            const filteredExpenses = expenses.filter(expense =>
+                expense.libelle.toLowerCase().includes(filter.toLowerCase()) ||
+                expense.category.toLowerCase().includes(filter.toLowerCase())
+            );
+            filteredExpenses.forEach(expense => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${expense.id}</td>
+                    <td>${expense.date}</td>
+                    <td>${expense.libelle}</td>
+                    <td>${expense.category}</td>
+                    <td>${parseFloat(expense.montant).toFixed(2)} $</td>
+                    <td>
+                        <button class="edit-btn action-btn" data-id="${expense.id}">Modifier</button>
+                        <button class="delete-btn action-btn" data-id="${expense.id}">Supprimer</button>
+                    </td>
+                `;
+                expensesBody.appendChild(row);
+            });
+            updateChart();
+        }
+
+        function resetForm() {
+            formTitle.textContent = 'Ajouter une Dépense';
+            submitBtn.textContent = 'Ajouter';
+            cancelBtn.style.display = 'none';
+            editingId = null;
+        }
+
+        function resetFormDashboard() {
+            formTitleDashboard.textContent = 'Ajouter une Dépense';
+            submitBtnDashboard.textContent = 'Ajouter';
+            cancelBtnDashboard.style.display = 'none';
+            editingId = null;
+        }
+
+        function editExpense(id) {
+            const expense = expenses.find(exp => exp.id === id);
+            if (expense) {
+                editingId = id;
+                // Check if logo section is active, populate dashboard form
+                if (document.getElementById('section-logo').classList.contains('active')) {
+                    document.getElementById('date-dashboard').value = expense.date;
+                    document.getElementById('libelle-dashboard').value = expense.libelle;
+                    categoryInputDashboard.value = expense.category || 'Autres charges';
+                    document.getElementById('montant-dashboard').value = expense.montant;
+                    formTitleDashboard.textContent = 'Modifier une Dépense';
+                    submitBtnDashboard.textContent = 'Modifier';
+                    cancelBtnDashboard.style.display = 'inline-block';
+                } else {
+                    // Populate original form
+                    document.getElementById('date').value = expense.date;
+                    document.getElementById('libelle').value = expense.libelle;
+                    categoryInput.value = expense.category || 'Autres charges';
+                    document.getElementById('montant').value = expense.montant;
+                    formTitle.textContent = 'Modifier une Dépense';
+                    submitBtn.textContent = 'Modifier';
+                    cancelBtn.style.display = 'inline-block';
+                }
+            }
+        }
+
+        function deleteExpense(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette dépense ?')) {
+                expenses = expenses.filter(exp => exp.id !== id);
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                const totalEffectue = updateTotals();
+                const solde = updateSolde();
+                updateDashboard(totalEffectue, solde);
+                renderExpenses();
+            }
+        }
+
+        function exportToExcel() {
+            const header = ['N°', 'Date', 'Libellé', 'Catégorie', 'Montant Total'];
+            const rows = expenses.map(exp => [exp.id, exp.date, exp.libelle, exp.category || 'Autres charges', parseFloat(exp.montant).toFixed(2)]);
+            const table = [header].concat(rows).map(row => `        <tr><td>${row.join('</td><td>')}</td></tr>`).join('\n');
+
+            const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"></head><body><table>${table}</table></body></html>`;
+            const uri = 'data:application/vnd.ms-excel;charset=utf-8,' + encodeURIComponent(html);
+            const link = document.createElement('a');
+            link.href = uri;
+            link.download = 'depenses.xls';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function getChargesData(totalEntree, totalSortie) {
+            return expenses.map((expense, index) => {
+                const ecart = 0;
+                const observation = 'Enregistré';
+                return {
+                    index: index + 1,
+                    category: expense.category || 'Autres charges',
+                    forecast: 0,
+                    realized: parseFloat(expense.montant),
+                    variance: ecart,
+                    observation: `${expense.date} - ${expense.libelle}`
+                };
+            });
+        }
+
+        function populateChargesTable(charges) {
+            const chargesBody = document.getElementById('charges-body');
+            chargesBody.innerHTML = '';
+            charges.forEach(charge => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${charge.index}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${charge.category}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${charge.forecast.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #2e7d32;">${charge.realized.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: ${charge.variance >= 0 ? '#2e7d32' : '#c62828'};">${charge.variance.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${charge.observation}</td>
+                `;
+                chargesBody.appendChild(row);
+            });
+        }
+
+        function populateResumeTable(totalEntree, totalSortie, totalCharges, soldeNet) {
+            const resumeBody = document.getElementById('resume-body');
+            resumeBody.innerHTML = '';
+            const rows = [
+                { label: 'Total Entrées', value: totalEntree.toFixed(2) + ' $' },
+                { label: 'Total Sorties', value: totalSortie.toFixed(2) + ' $' },
+                { label: 'Charges totales', value: totalCharges.toFixed(2) + ' $' },
+                { label: 'Solde Net', value: soldeNet.toFixed(2) + ' $' },
+                { label: 'Ecart global', value: (totalEntree - totalSortie).toFixed(2) + ' $' }
+            ];
+            rows.forEach(rowData => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${rowData.label}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${rowData.value}</td>
+                `;
+                resumeBody.appendChild(row);
+            });
+        }
+
+        function populateTresorerieTable(totalEntree, monthlyExpenses) {
+            const tresorerieBody = document.getElementById('tresorerie-body');
+            tresorerieBody.innerHTML = '';
+            let soldeInitial = totalEntree;
+
+            Object.keys(monthlyExpenses).sort().forEach(monthKey => {
+                const month = monthlyExpenses[monthKey];
+                const soldeFinal = soldeInitial + month.entrees - month.sorties;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${month.name}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${soldeInitial.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #2e7d32;">${month.entrees.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #c62828;">${month.sorties.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold;">${soldeFinal.toFixed(2)} $</td>
+                `;
+                row.setAttribute('data-auto', 'true');
+                tresorerieBody.appendChild(row);
+                soldeInitial = soldeFinal;
+            });
+
+            renderTreasuryRows();
+        }
+
+        function updateReportSynthesis(totalEntree, totalSortie, soldeNet, highestMonth, lowestMonth) {
+            const synthesis = document.getElementById('rapport-synthese');
+            synthesis.textContent = `Sur la période analysée, les entrées totales s’élèvent à ${totalEntree.toFixed(2)} $ contre des sorties de ${totalSortie.toFixed(2)} $. ` +
+                `Le solde net est de ${soldeNet.toFixed(2)} $, ce qui permet de mesurer la capacité de trésorerie disponible. ` +
+                `Le mois le plus coûteux est ${highestMonth} et le mois le moins coûteux est ${lowestMonth}, ce qui donne une vision claire des mouvements financiers. ` +
+                `Les charges sont classées par catégorie afin de mettre en évidence les écarts entre les prévisions et le réalisé.`;
+        }
+
+        function exportReportToExcel() {
+            const tables = [
+                '<h2>Rapport Financier</h2>',
+                document.getElementById('charges-table').outerHTML,
+                document.getElementById('resume-table').outerHTML,
+                document.getElementById('tresorerie-table').outerHTML
+            ];
+            const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>${tables.join('<br>')}</body></html>`;
+            const uri = 'data:application/vnd.ms-excel;charset=utf-8,' + encodeURIComponent(html);
+            const link = document.createElement('a');
+            link.href = uri;
+            link.download = 'rapport_financier.xls';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportDashboardToExcel() {
+            const kpiRows = [
+                ['KPI', 'Valeur'],
+                ['Chiffre d\'Affaires', document.getElementById('kpi-revenue').textContent],
+                ['Dépenses Totales', document.getElementById('kpi-expenses').textContent],
+                ['Résultat Net', document.getElementById('kpi-net-result').textContent],
+                ['Trésorerie', document.getElementById('kpi-treasury').textContent],
+                ['Marge', document.getElementById('kpi-margin').textContent]
+            ];
+
+            const kpiTable = '<table>' + kpiRows.map(row => `<tr><td>${row.join('</td><td>')}</td></tr>`).join('') + '</table>';
+            const summaryText = `<p>${document.getElementById('rapport-synthese').textContent}</p>`;
+            const tables = [
+                '<h2>Dashboard Financier</h2>',
+                kpiTable,
+                '<h3>Charges</h3>',
+                document.getElementById('charges-table').outerHTML,
+                '<h3>Résumé financier</h3>',
+                document.getElementById('resume-table').outerHTML,
+                '<h3>Trésorerie</h3>',
+                document.getElementById('tresorerie-table').outerHTML,
+                '<h3>Synthèse</h3>',
+                summaryText
+            ];
+            const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>${tables.join('<br>')}</body></html>`;
+            const uri = 'data:application/vnd.ms-excel;charset=utf-8,' + encodeURIComponent(html);
+            const link = document.createElement('a');
+            link.href = uri;
+            link.download = 'dashboard_financier.xls';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function saveTreasuryRows() {
+            localStorage.setItem('treasuryRows', JSON.stringify(treasuryRows));
+        }
+
+        function addTreasuryRow() {
+            const month = tresorerieMonthInput.value.trim();
+            const soldeInitial = parseFloat(tresorerieSoldeInitialInput.value) || 0;
+            const entrees = parseFloat(tresorerieEntreesInput.value) || 0;
+            const sorties = parseFloat(tresorerieSortiesInput.value) || 0;
+            if (!month) {
+                alert('Veuillez saisir le mois pour la ligne de trésorerie.');
+                return;
+            }
+            treasuryRows.push({ month, soldeInitial, entrees, sorties });
+            saveTreasuryRows();
+            renderTreasuryRows();
+            tresorerieMonthInput.value = '';
+            tresorerieSoldeInitialInput.value = '';
+            tresorerieEntreesInput.value = '';
+            tresorerieSortiesInput.value = '';
+        }
+
+        function renderTreasuryRows() {
+            const tresorerieBody = document.getElementById('tresorerie-body');
+            const existingManualRows = Array.from(tresorerieBody.querySelectorAll('tr[data-manual]'));
+            existingManualRows.forEach(row => row.remove());
+            treasuryRows.forEach(rowData => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${rowData.month}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${rowData.soldeInitial.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #2e7d32;">${rowData.entrees.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #c62828;">${rowData.sorties.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold;">${(rowData.soldeInitial + rowData.entrees - rowData.sorties).toFixed(2)} $</td>
+                `;
+                row.setAttribute('data-manual', 'true');
+                tresorerieBody.appendChild(row);
+            });
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('expensesChart').getContext('2d');
+            
+            // Sort expenses by date
+            const sortedExpenses = expenses.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // Group by month
+            const monthlyData = {};
+            sortedExpenses.forEach(expense => {
+                const date = new Date(expense.date);
+                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = 0;
+                }
+                monthlyData[monthKey] += parseFloat(expense.montant);
+            });
+
+            const labels = Object.keys(monthlyData).sort();
+            const data = labels.map(month => monthlyData[month]);
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Dépenses par Mois',
+                        data: data,
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + ' $';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' $';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateFinancialReport() {
+            const totalEntree = parseFloat(totalEntreeInput.value) || 0;
+            const totalSortie = parseFloat(totalSortieInput.value) || 0;
+            const soldeNet = totalEntree - totalSortie;
+
+            // Update summary cards
+            document.getElementById('financial-total-entree').textContent = totalEntree.toFixed(2) + ' $';
+            document.getElementById('financial-total-sortie').textContent = totalSortie.toFixed(2) + ' $';
+            document.getElementById('financial-solde-net').textContent = soldeNet.toFixed(2) + ' $';
+            document.getElementById('financial-solde-net').style.color = soldeNet >= 0 ? '#2e7d32' : '#c62828';
+
+            const charges = getChargesData(totalEntree, totalSortie);
+            populateChargesTable(charges);
+            const totalCharges = charges.reduce((sum, charge) => sum + charge.realized, 0);
+            populateResumeTable(totalEntree, totalSortie, totalCharges, soldeNet);
+
+            const monthlyData = {};
+            expenses.forEach(expense => {
+                const date = new Date(expense.date);
+                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                const monthName = date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
+
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = {
+                        name: monthName,
+                        sorties: 0,
+                        entrees: 0,
+                        transactions: 0
+                    };
+                }
+                monthlyData[monthKey].sorties += parseFloat(expense.montant);
+                monthlyData[monthKey].transactions += 1;
+            });
+
+            // Sort months chronologically
+            const sortedMonths = Object.keys(monthlyData).sort();
+
+            // Build financial table
+            const financialBody = document.getElementById('financial-body');
+            financialBody.innerHTML = '';
+
+            let runningBalance = totalEntree;
+            sortedMonths.forEach(monthKey => {
+                const monthData = monthlyData[monthKey];
+                const monthlyExpense = monthData.sorties;
+                const previousBalance = runningBalance;
+                runningBalance -= monthlyExpense;
+                const evolution = runningBalance - previousBalance;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${monthData.name}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #2e7d32; font-weight: bold;">${totalEntree.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: #c62828;">${monthlyExpense.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold;">${runningBalance.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: ${evolution >= 0 ? '#2e7d32' : '#c62828'};">${evolution >= 0 ? '+' : ''}${evolution.toFixed(2)} $</td>
+                `;
+                financialBody.appendChild(row);
+            });
+
+            // Treasury table
+            populateTresorerieTable(totalEntree, monthlyData);
+
+            // Update financial metrics
+            const totalTransactions = expenses.length;
+            const avgTransaction = totalTransactions > 0 ? expenses.reduce((sum, exp) => sum + parseFloat(exp.montant), 0) / totalTransactions : 0;
+            const maxTransaction = totalTransactions > 0 ? Math.max(...expenses.map(exp => parseFloat(exp.montant))) : 0;
+            const minTransaction = totalTransactions > 0 ? Math.min(...expenses.map(exp => parseFloat(exp.montant))) : 0;
+
+            document.getElementById('total-transactions').textContent = totalTransactions;
+            document.getElementById('avg-transaction').textContent = avgTransaction.toFixed(2) + ' $';
+            document.getElementById('max-transaction').textContent = maxTransaction.toFixed(2) + ' $';
+            document.getElementById('min-transaction').textContent = minTransaction.toFixed(2) + ' $';
+
+            let highestMonthName = '-';
+            let lowestMonthName = '-';
+
+            if (sortedMonths.length > 0) {
+                let highestMonth = sortedMonths[0];
+                let lowestMonth = sortedMonths[0];
+                let highestAmount = monthlyData[sortedMonths[0]].sorties;
+                let lowestAmount = monthlyData[sortedMonths[0]].sorties;
+
+                sortedMonths.forEach(month => {
+                    const amount = monthlyData[month].sorties;
+                    if (amount > highestAmount) {
+                        highestAmount = amount;
+                        highestMonth = month;
+                    }
+                    if (amount < lowestAmount) {
+                        lowestAmount = amount;
+                        lowestMonth = month;
+                    }
+                });
+
+                highestMonthName = monthlyData[highestMonth].name;
+                lowestMonthName = monthlyData[lowestMonth].name;
+
+                document.getElementById('highest-expense-month').textContent = highestMonthName;
+                document.getElementById('highest-expense-amount').textContent = highestAmount.toFixed(2) + ' $';
+                document.getElementById('lowest-expense-month').textContent = lowestMonthName;
+                document.getElementById('lowest-expense-amount').textContent = lowestAmount.toFixed(2) + ' $';
+            } else {
+                document.getElementById('highest-expense-month').textContent = '-';
+                document.getElementById('highest-expense-amount').textContent = '0.00 $';
+                document.getElementById('lowest-expense-month').textContent = '-';
+                document.getElementById('lowest-expense-amount').textContent = '0.00 $';
+            }
+
+            updateReportSynthesis(totalEntree, totalSortie, soldeNet, highestMonthName, lowestMonthName);
+        }
+
+        // Budget planning functions
+        function saveBudgetForecasts() {
+            localStorage.setItem('budgetForecasts', JSON.stringify(budgetForecasts));
+        }
+
+        function addOrUpdateBudgetForecast() {
+            const category = budgetCategorySelect.value;
+            const forecast = parseFloat(budgetForecastInput.value) || 0;
+            if (!category) {
+                alert('Veuillez sélectionner une catégorie.');
+                return;
+            }
+            budgetForecasts[category] = forecast;
+            saveBudgetForecasts();
+            renderBudgetTable();
+            budgetForecastInput.value = '';
+        }
+
+        function deleteBudgetForecast(category) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette prévision budgétaire ?')) {
+                delete budgetForecasts[category];
+                saveBudgetForecasts();
+                renderBudgetTable();
+            }
+        }
+
+        function renderBudgetTable() {
+            budgetBody.innerHTML = '';
+            const categoryTotals = {};
+            expenses.forEach(expense => {
+                const cat = expense.category || 'Autres charges';
+                categoryTotals[cat] = (categoryTotals[cat] || 0) + parseFloat(expense.montant);
+            });
+
+            let totalForecast = 0;
+            let totalRealized = 0;
+
+            Object.keys(budgetForecasts).forEach(category => {
+                const forecast = budgetForecasts[category];
+                const realized = categoryTotals[category] || 0;
+                const variance = realized - forecast;
+                const variancePercent = forecast > 0 ? (variance / forecast) * 100 : 0;
+
+                totalForecast += forecast;
+                totalRealized += realized;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="border: 1px solid #ddd; padding: 12px;">${category}</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${forecast.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">${realized.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: ${variance >= 0 ? '#c62828' : '#2e7d32'};">${variance >= 0 ? '+' : ''}${variance.toFixed(2)} $</td>
+                    <td style="border: 1px solid #ddd; padding: 12px; color: ${variancePercent >= 0 ? '#c62828' : '#2e7d32'};">${variancePercent >= 0 ? '+' : ''}${variancePercent.toFixed(2)} %</td>
+                    <td style="border: 1px solid #ddd; padding: 12px;">
+                        <button class="delete-btn action-btn" data-category="${category}">Supprimer</button>
+                    </td>
+                `;
+                budgetBody.appendChild(row);
+            });
+
+            const totalVariance = totalRealized - totalForecast;
+            const totalVariancePercent = totalForecast > 0 ? (totalVariance / totalForecast) * 100 : 0;
+
+            totalBudgetForecast.textContent = totalForecast.toFixed(2) + ' $';
+            totalBudgetRealized.textContent = totalRealized.toFixed(2) + ' $';
+            totalBudgetVariance.textContent = (totalVariance >= 0 ? '+' : '') + totalVariance.toFixed(2) + ' $';
+            totalBudgetVariancePercent.textContent = (totalVariancePercent >= 0 ? '+' : '') + totalVariancePercent.toFixed(2) + ' %';
+        }
+
+        function loadLogo() {
+            const savedLogo = localStorage.getItem('companyLogo');
+            if (savedLogo) {
+                logoDisplay.src = savedLogo;
+                logoDisplay.style.display = 'block';
+            }
+        }
+
+        function saveLogo(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imageData = e.target.result;
+                localStorage.setItem('companyLogo', imageData);
+                logoDisplay.src = imageData;
+                logoDisplay.style.display = 'block';
+                // Mise à jour automatique du tableau de bord après changement de logo
+                const totalEffectue = updateTotals();
+                const solde = updateSolde();
+                updateDashboard(totalEffectue, solde);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        expenseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const date = document.getElementById('date').value;
+            const libelle = document.getElementById('libelle').value;
+            const category = categoryInput.value;
+            const montant = document.getElementById('montant').value;
+
+            if (editingId) {
+                // Update existing expense
+                const index = expenses.findIndex(exp => exp.id === editingId);
+                if (index !== -1) {
+                    expenses[index] = { ...expenses[index], date, libelle, category, montant: parseFloat(montant) };
+                }
+                resetForm();
+            } else {
+                // Add new expense
+                const newExpense = {
+                    id: expenseId++,
+                    date,
+                    libelle,
+                    category,
+                    montant: parseFloat(montant)
+                };
+                expenses.push(newExpense);
+            }
+
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            const totalEffectue = updateTotals();
+            const solde = updateSolde();
+            updateDashboard(totalEffectue, solde);
+            renderExpenses();
+            expenseForm.reset();
+        });
+
+        // Dashboard form event listener
+        expenseFormDashboard.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const date = document.getElementById('date-dashboard').value;
+            const libelle = document.getElementById('libelle-dashboard').value;
+            const category = categoryInputDashboard.value;
+            const montant = document.getElementById('montant-dashboard').value;
+
+            if (editingId) {
+                // Update existing expense
+                const index = expenses.findIndex(exp => exp.id === editingId);
+                if (index !== -1) {
+                    expenses[index] = { ...expenses[index], date, libelle, category, montant: parseFloat(montant) };
+                }
+                resetFormDashboard();
+            } else {
+                // Add new expense
+                const newExpense = {
+                    id: expenseId++,
+                    date,
+                    libelle,
+                    category,
+                    montant: parseFloat(montant)
+                };
+                expenses.push(newExpense);
+            }
+
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            const totalEffectue = updateTotals();
+            const solde = updateSolde();
+            updateDashboard(totalEffectue, solde);
+            renderExpenses();
+            expenseFormDashboard.reset();
+        });
+
+        expensesBody.addEventListener('click', (e) => {
+            if (e.target.classList.contains('edit-btn')) {
+                const id = parseInt(e.target.dataset.id);
+                editExpense(id);
+            } else if (e.target.classList.contains('delete-btn')) {
+                const id = parseInt(e.target.dataset.id);
+                deleteExpense(id);
+            }
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            resetForm();
+            expenseForm.reset();
+        });
+
+        cancelBtnDashboard.addEventListener('click', () => {
+            resetFormDashboard();
+            expenseFormDashboard.reset();
+        });
+
+        searchBtn.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            renderExpenses(query);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            renderExpenses('');
+        });
+
+        exportBtn.addEventListener('click', exportToExcel);
+        if (downloadReportBtn) {
+            downloadReportBtn.addEventListener('click', exportReportToExcel);
+        }
+        const downloadDashboardBtn = document.getElementById('download-dashboard-btn');
+        if (downloadDashboardBtn) {
+            downloadDashboardBtn.addEventListener('click', exportDashboardToExcel);
+        }
+        if (addTresorerieRowBtn) {
+            addTresorerieRowBtn.addEventListener('click', addTreasuryRow);
+        }
+
+        logoUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                saveLogo(file);
+            }
+        });
+
+        // Budget planning event listeners
+        if (addBudgetBtn) {
+            addBudgetBtn.addEventListener('click', addOrUpdateBudgetForecast);
+        }
+
+        budgetBody.addEventListener('click', (e) => {
+            if (e.target.classList.contains('delete-btn')) {
+                const category = e.target.dataset.category;
+                deleteBudgetForecast(category);
+            }
+        });
+
+        // Load saved data
+        const savedTotalEntree = localStorage.getItem('totalEntree');
+        const savedTotalSortie = localStorage.getItem('totalSortie');
+        if (savedTotalEntree) {
+            totalEntreeInput.value = savedTotalEntree;
+        }
+        if (savedTotalSortie) {
+            totalSortieInput.value = savedTotalSortie;
+        }
+
+        totalEntreeInput.addEventListener('input', () => {
+            localStorage.setItem('totalEntree', totalEntreeInput.value);
+            updateTotals();
+        });
+        totalSortieInput.addEventListener('input', () => {
+            localStorage.setItem('totalSortie', totalSortieInput.value);
+            updateTotals();
+        });
+
+        // Initialize
+        checkLogin();
+        loadLogo();
+        resetForm();
+        const totalEffectue = updateTotals();
+        const solde = updateSolde();
+        updateDashboard(totalEffectue, solde);
+        renderExpenses();
+        updateFinancialReport(); // Initialize financial report
+        
+        // Initialize first menu link as active
+        if (menuLinks.length > 0) {
+            menuLinks[0].classList.add('active');
+        }
+
+        // ============ TABLEAU DE BORD FUNCTIONS ============
+        let currentPeriod = 'month';
+        let revenueChart, expenseChart, budgetComparisonChart, categoryDistributionChart;
+
+        // Fonction pour analyser les dépenses par mois
+        function getExpensesByMonth() {
+            const monthlyData = {};
+            expenses.forEach(expense => {
+                const date = new Date(expense.date);
+                const monthKey = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = 0;
+                }
+                monthlyData[monthKey] += parseFloat(expense.montant);
+            });
+            return monthlyData;
+        }
+
+        // Fonction pour analyser les dépenses par catégorie
+        function getExpensesByCategory() {
+            const categoryData = {};
+            expenses.forEach(expense => {
+                const cat = expense.category || 'Autres charges';
+                if (!categoryData[cat]) {
+                    categoryData[cat] = 0;
+                }
+                categoryData[cat] += parseFloat(expense.montant);
+            });
+            return categoryData;
+        }
+
+        // Fonction pour formater les données mensuelles pour les graphiques
+        function getFormattedMonthlyExpenses() {
+            const monthlyData = getExpensesByMonth();
+            const sortedMonths = Object.keys(monthlyData).sort();
+            const last6Months = sortedMonths.slice(-6);
+            
+            const labels = last6Months.map(m => {
+                const [year, month] = m.split('-');
+                const monthNames = ['', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+                return monthNames[parseInt(month)];
+            });
+            
+            const values = last6Months.map(m => monthlyData[m] || 0);
+            return { labels, values };
+        }
+
+        function updateDashboardKPI() {
+            const totalEntree = parseFloat(totalEntreeInput.value) || 0;
+            const totalSortie = parseFloat(totalSortieInput.value) || 0;
+            const totalExpenses = expenses.reduce((sum, exp) => sum + parseFloat(exp.montant), 0);
+            const revenue = totalEntree;
+            const netResult = revenue - totalExpenses - totalSortie;
+            const margin = revenue > 0 ? ((netResult / revenue) * 100).toFixed(2) : 0;
+            const treasury = revenue - totalSortie - totalExpenses;
+
+            // Update KPI Cards
+            document.getElementById('kpi-revenue').textContent = revenue.toFixed(2) + ' $';
+            document.getElementById('kpi-expenses').textContent = (totalExpenses + totalSortie).toFixed(2) + ' $';
+            document.getElementById('kpi-net-result').textContent = netResult.toFixed(2) + ' $';
+            document.getElementById('kpi-treasury').textContent = treasury.toFixed(2) + ' $';
+            document.getElementById('kpi-margin').textContent = margin + '%';
+
+            // Update trend indicators
+            document.getElementById('kpi-revenue-change').textContent = '+' + revenue.toFixed(2) + ' $';
+            document.getElementById('kpi-expenses-change').textContent = '+' + (totalExpenses + totalSortie).toFixed(2) + ' $';
+            document.getElementById('kpi-net-result-change').textContent = margin >= 0 ? '+' + margin + '%' : margin + '%';
+            document.getElementById('kpi-treasury-change').textContent = treasury >= 0 ? '+' + (treasury / (totalEntree || 1) * 100).toFixed(2) + '%' : (treasury / (totalEntree || 1) * 100).toFixed(2) + '%';
+            document.getElementById('kpi-margin-change').textContent = margin >= 0 ? '+' + margin + '%' : margin + '%';
+
+            // Update period analysis
+            updatePeriodAnalysis(totalEntree, totalSortie, totalExpenses);
+
+            // Update alerts
+            updateAlertsSection(revenue, totalSortie + totalExpenses, treasury, margin);
+
+            // Update category details
+            updateCategoryDetails();
+
+            // Update treasury info
+            updateTreasuryInfo(treasury, totalEntree, totalSortie);
+
+            // Update charts
+            updateDashboardCharts();
+        }
+
+        function updatePeriodAnalysis(revenue, sortie, totalExpenses) {
+            const totalDépenses = totalExpenses + sortie;
+            
+            document.getElementById('period-revenue-month').textContent = revenue.toFixed(2) + ' $';
+            document.getElementById('period-expense-month').textContent = totalDépenses.toFixed(2) + ' $';
+            document.getElementById('period-balance-month').textContent = (revenue - totalDépenses).toFixed(2) + ' $';
+
+            // Previous month (simulated - 85% of current)
+            const prevRevenue = revenue * 0.85;
+            const prevExpenses = totalDépenses * 0.95;
+            document.getElementById('period-revenue-prev').textContent = prevRevenue.toFixed(2) + ' $';
+            document.getElementById('period-expense-prev').textContent = prevExpenses.toFixed(2) + ' $';
+            document.getElementById('period-balance-prev').textContent = (prevRevenue - prevExpenses).toFixed(2) + ' $';
+        }
+
+        function updateAlertsSection(revenue, sortie, treasury, margin) {
+            const alertsContainer = document.getElementById('alerts-container');
+            alertsContainer.innerHTML = '';
+
+            const alerts = [];
+
+            if (treasury < revenue * 0.1 && revenue > 0) {
+                alerts.push({
+                    type: 'warning',
+                    message: '⚠️ Trésorerie Faible: Vous disposez de moins de 10% de vos revenus en trésorerie disponible.'
+                });
+            }
+
+            if (sortie > revenue * 0.8 && revenue > 0) {
+                alerts.push({
+                    type: 'error',
+                    message: '🚨 Dépenses Élevées: Les dépenses représentent plus de 80% de vos revenus.'
+                });
+            }
+
+            if (margin < 10 && revenue > 0) {
+                alerts.push({
+                    type: 'warning',
+                    message: '⚠️ Marge Faible: Votre marge bénéficiaire est inférieure à 10%.'
+                });
+            }
+
+            if (treasury > 0 && margin > 20) {
+                alerts.push({
+                    type: 'success',
+                    message: '✅ Situation Stable: Votre trésorerie est positive et vos finances sont équilibrées.'
+                });
+            }
+
+            if (revenue === 0) {
+                alerts.push({
+                    type: 'warning',
+                    message: '💡 Aucun revenu enregistré - Commencez par saisir vos entrées financières.'
+                });
+            }
+
+            if (alerts.length === 0 && revenue > 0) {
+                alertsContainer.innerHTML = '<div class="alert-box success">✅ Aucune alerte - Situation financière normale</div>';
+            } else if (alerts.length === 0) {
+                alertsContainer.innerHTML = '<div class="alert-box" style="border-left-color: #2196F3; background: #e3f2fd;">📊 Aucune donnée pour générer des alertes</div>';
+            } else {
+                alerts.forEach(alert => {
+                    const div = document.createElement('div');
+                    div.className = 'alert-box ' + alert.type;
+                    div.textContent = alert.message;
+                    alertsContainer.appendChild(div);
+                });
+            }
+        }
+
+        function updateCategoryDetails() {
+            const categoryTotals = getExpensesByCategory();
+            const totalExpenses = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+            const tbody = document.getElementById('category-detail-body');
+            tbody.innerHTML = '';
+
+            const categories = ['Charges fixes', 'Charges de personnel', 'Charges administratives', 'Autres charges'];
+            const colors = ['#4CAF50', '#2196F3', '#ff9800', '#f44336'];
+
+            categories.forEach((cat, index) => {
+                const amount = categoryTotals[cat] || 0;
+                const percentage = totalExpenses > 0 ? ((amount / totalExpenses) * 100).toFixed(2) : 0;
+                const trend = percentage > 20 ? '📈 Élevé' : percentage > 10 ? '📊 Moyen' : '📉 Faible';
+                const status = amount > 0 ? '✓ Actif' : '○ Inactif';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${cat}</td>
+                    <td>${amount.toFixed(2)} $</td>
+                    <td>${percentage}%</td>
+                    <td>${trend}</td>
+                    <td>${status}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateTreasuryInfo(treasury, revenue, sortie) {
+            const totalExpenses = expenses.reduce((sum, exp) => sum + parseFloat(exp.montant), 0);
+            
+            document.getElementById('treasury-initial').textContent = revenue.toFixed(2) + ' $';
+            document.getElementById('treasury-inflows').textContent = revenue.toFixed(2) + ' $';
+            document.getElementById('treasury-outflows').textContent = (sortie + totalExpenses).toFixed(2) + ' $';
+            document.getElementById('treasury-final').textContent = (revenue - sortie - totalExpenses).toFixed(2) + ' $';
+            
+            document.getElementById('current-treasury').textContent = treasury.toFixed(2) + ' $';
+            document.getElementById('total-debts').textContent = (sortie + totalExpenses).toFixed(2) + ' $';
+            
+            const ratio = (sortie + totalExpenses) > 0 ? (treasury / (sortie + totalExpenses)).toFixed(2) : 0;
+            document.getElementById('liquidity-ratio').textContent = ratio;
+
+            let status = '✓ Sain';
+            let statusColor = 'success';
+            if (treasury < 0) {
+                status = '⚠️ Problématique';
+                statusColor = 'error';
+            } else if (treasury < revenue * 0.1 && revenue > 0) {
+                status = '⚠️ À surveiller';
+                statusColor = 'warning';
+            }
+            document.getElementById('treasury-status').textContent = status;
+        }
+
+        function updateDashboardCharts() {
+            updateRevenueChart();
+            updateExpenseChart();
+            updateBudgetComparisonChart();
+            updateCategoryDistributionChart();
+        }
+
+        function updateRevenueChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            const totalEntree = parseFloat(totalEntreeInput.value) || 0;
+            const formattedData = getFormattedMonthlyExpenses();
+            
+            // Les revenus sont constants (totalEntree) sur chaque mois avec variation
+            const revenueValues = formattedData.labels.map((_, i) => totalEntree);
+
+            if (revenueChart) {
+                revenueChart.data.labels = formattedData.labels;
+                revenueChart.data.datasets[0].data = revenueValues;
+                revenueChart.update();
+            } else {
+                revenueChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: formattedData.labels,
+                        datasets: [{
+                            label: 'Revenus Enregistrés',
+                            data: revenueValues,
+                            borderColor: '#4CAF50',
+                            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#4CAF50',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { 
+                            legend: { display: true },
+                            tooltip: { 
+                                callbacks: { label: ctx => ctx.parsed.y.toFixed(2) + ' $' }
+                            }
+                        },
+                        scales: { 
+                            y: { 
+                                beginAtZero: true, 
+                                ticks: { callback: v => v.toFixed(2) + ' $' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateExpenseChart() {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            const formattedData = getFormattedMonthlyExpenses();
+
+            if (expenseChart) {
+                expenseChart.data.labels = formattedData.labels;
+                expenseChart.data.datasets[0].data = formattedData.values;
+                expenseChart.update();
+            } else {
+                expenseChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: formattedData.labels,
+                        datasets: [{
+                            label: 'Dépenses Enregistrées',
+                            data: formattedData.values,
+                            borderColor: '#f44336',
+                            backgroundColor: 'rgba(244, 67, 54, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#f44336',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { 
+                            legend: { display: true },
+                            tooltip: { 
+                                callbacks: { label: ctx => ctx.parsed.y.toFixed(2) + ' $' }
+                            }
+                        },
+                        scales: { 
+                            y: { 
+                                beginAtZero: true, 
+                                ticks: { callback: v => v.toFixed(2) + ' $' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateBudgetComparisonChart() {
+            const ctx = document.getElementById('budgetComparisonChart').getContext('2d');
+            const categoryTotals = getExpensesByCategory();
+            const categories = Object.keys(categoryTotals).length > 0 ? Object.keys(categoryTotals) : ['Aucune donnée'];
+            const budgeted = categories.map(cat => parseFloat(budgetForecasts[cat]) || 0);
+            const realized = categories.map(cat => categoryTotals[cat] || 0);
+
+            if (budgetComparisonChart) {
+                budgetComparisonChart.data.labels = categories;
+                budgetComparisonChart.data.datasets[0].data = budgeted;
+                budgetComparisonChart.data.datasets[1].data = realized;
+                budgetComparisonChart.update();
+            } else {
+                budgetComparisonChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: categories,
+                        datasets: [
+                            {
+                                label: 'Budgété',
+                                data: budgeted,
+                                backgroundColor: '#2196F3',
+                                borderRadius: 5,
+                                borderSkipped: false
+                            },
+                            {
+                                label: 'Réalisé',
+                                data: realized,
+                                backgroundColor: '#ff9800',
+                                borderRadius: 5,
+                                borderSkipped: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: { 
+                            y: { 
+                                beginAtZero: true, 
+                                ticks: { callback: v => v.toFixed(2) + ' $' }
+                            }
+                        },
+                        plugins: { 
+                            legend: { display: true }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateCategoryDistributionChart() {
+            const ctx = document.getElementById('categoryDistributionChart').getContext('2d');
+            const categoryTotals = getExpensesByCategory();
+            const labels = Object.keys(categoryTotals).length > 0 ? Object.keys(categoryTotals) : ['Aucune donnée'];
+            const values = labels.map(label => categoryTotals[label] || 0);
+
+            if (categoryDistributionChart) {
+                categoryDistributionChart.data.labels = labels;
+                categoryDistributionChart.data.datasets[0].data = values;
+                categoryDistributionChart.update();
+            } else {
+                categoryDistributionChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: ['#4CAF50', '#2196F3', '#ff9800', '#f44336', '#9c27b0', '#00bcd4'],
+                            borderWidth: 3,
+                            borderColor: '#fff',
+                            hoverOffset: 10
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { 
+                            legend: { position: 'bottom' },
+                            tooltip: { 
+                                callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + ' $' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function generateMonthlyData(type) {
+            const formattedData = getFormattedMonthlyExpenses();
+            if (type === 'revenue') {
+                const totalEntree = parseFloat(totalEntreeInput.value) || 0;
+                return { 
+                    labels: formattedData.labels, 
+                    values: formattedData.labels.map(() => totalEntree)
+                };
+            }
+            return formattedData;
+        }
+
+        // Dashboard period selector
+        const periodButtons = document.querySelectorAll('.period-btn');
+        periodButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                periodButtons.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentPeriod = e.target.dataset.period;
+                updateDashboardKPI();
+            });
+        });
+
+        // Wrapper pour mettre à jour le dashboard quand les données changent
+        function wrapUpdateTotals() {
+            const original = updateTotals;
+            return function() {
+                const result = original.apply(this, arguments);
+                // Petit délai pour laisser les DOM se mettre à jour
+                setTimeout(() => updateDashboardKPI(), 100);
+                return result;
+            };
+        }
+
+        updateTotals = wrapUpdateTotals();
+
+        // RESET FUNCTION - Clear all stored data
+        function resetAllData() {
+            if (confirm('Êtes-vous sûr de vouloir réinitialiser tout le programme ? Toutes les données seront supprimées.')) {
+                localStorage.removeItem('expenses');
+                localStorage.removeItem('totalEntree');
+                localStorage.removeItem('totalSortie');
+                localStorage.removeItem('treasuryRows');
+                localStorage.removeItem('companyLogo');
+                localStorage.removeItem('budgetForecasts');
+                location.reload();
+            }
+        }
+
+        // Initialize dashboard
+        setTimeout(() => {
+            updateDashboardKPI();
+        }, 500);
+    </script>
+
+    <!-- Modales pour l'édition du tableau de bord -->
+    <div id="kpi-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Modifier les Indicateurs Clés (KPI)</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="kpi-revenue-input">Revenus ($):</label>
+                    <input type="number" id="kpi-revenue-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="kpi-expenses-input">Dépenses ($):</label>
+                    <input type="number" id="kpi-expenses-input" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('kpi-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveKPIChanges()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="revenue-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Ajouter un Revenu</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="revenue-date">Date:</label>
+                    <input type="date" id="revenue-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="revenue-description">Description:</label>
+                    <input type="text" id="revenue-description" placeholder="Ex: Vente produit, Service..." required>
+                </div>
+                <div class="form-group">
+                    <label for="revenue-amount">Montant ($):</label>
+                    <input type="number" id="revenue-amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="revenue-category">Catégorie:</label>
+                    <select id="revenue-category">
+                        <option value="Ventes">Ventes</option>
+                        <option value="Services">Services</option>
+                        <option value="Investissements">Investissements</option>
+                        <option value="Autres revenus">Autres revenus</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('revenue-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveRevenue()">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="expense-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Ajouter une Dépense</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="expense-date">Date:</label>
+                    <input type="date" id="expense-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="expense-description">Libellé:</label>
+                    <input type="text" id="expense-description" placeholder="Ex: Fournitures, Transport..." required>
+                </div>
+                <div class="form-group">
+                    <label for="expense-amount">Montant ($):</label>
+                    <input type="number" id="expense-amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="expense-category">Catégorie:</label>
+                    <select id="expense-category">
+                        <option value="Charges administratives">Charges administratives</option>
+                        <option value="Charges de personnel">Charges de personnel</option>
+                        <option value="Charges financières">Charges financières</option>
+                        <option value="Charges d'exploitation">Charges d'exploitation</option>
+                        <option value="Autres charges">Autres charges</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('expense-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveExpense()">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="period-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Modifier l'Analyse Périodique</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="period-revenue-month-input">Revenus du Mois ($):</label>
+                    <input type="number" id="period-revenue-month-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="period-expense-month-input">Dépenses du Mois ($):</label>
+                    <input type="number" id="period-expense-month-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="period-revenue-prev-input">Revenus Mois Précédent ($):</label>
+                    <input type="number" id="period-revenue-prev-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="period-expense-prev-input">Dépenses Mois Précédent ($):</label>
+                    <input type="number" id="period-expense-prev-input" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('period-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="savePeriodChanges()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="budget-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Gérer le Budget</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="budget-category">Catégorie:</label>
+                    <select id="budget-category">
+                        <option value="Charges administratives">Charges administratives</option>
+                        <option value="Charges de personnel">Charges de personnel</option>
+                        <option value="Charges financières">Charges financières</option>
+                        <option value="Charges d'exploitation">Charges d'exploitation</option>
+                        <option value="Autres charges">Autres charges</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="budget-amount">Montant Budgété ($):</label>
+                    <input type="number" id="budget-amount" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('budget-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveBudget()">Ajouter/Modifier</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="treasury-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Modifier la Gestion de Trésorerie</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="treasury-initial-input">Solde Initial ($):</label>
+                    <input type="number" id="treasury-initial-input" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="treasury-inflows-input">Entrées Prévues ($):</label>
+                    <input type="number" id="treasury-inflows-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="treasury-outflows-input">Sorties Prévues ($):</label>
+                    <input type="number" id="treasury-outflows-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="treasury-debts-input">Dettes Totales ($):</label>
+                    <input type="number" id="treasury-debts-input" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('treasury-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveTreasuryChanges()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="category-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Modifier les Détails par Catégorie</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="category-select">Catégorie à modifier:</label>
+                    <select id="category-select">
+                        <option value="Charges administratives">Charges administratives</option>
+                        <option value="Charges de personnel">Charges de personnel</option>
+                        <option value="Charges financières">Charges financières</option>
+                        <option value="Charges d'exploitation">Charges d'exploitation</option>
+                        <option value="Autres charges">Autres charges</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="category-budget-input">Budget Alloué ($):</label>
+                    <input type="number" id="category-budget-input" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="category-target-input">Objectif (%):</label>
+                    <input type="number" id="category-target-input" step="0.01" min="0" max="100">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal('category-modal')">Annuler</button>
+                <button class="modal-btn modal-btn-primary" onclick="saveCategoryChanges()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fonctions pour les modales du tableau de bord
+        function editKPISection() {
+            const revenue = parseFloat(document.getElementById('kpi-revenue').textContent.replace(' $', '')) || 0;
+            const expenses = parseFloat(document.getElementById('kpi-expenses').textContent.replace(' $', '')) || 0;
+            
+            document.getElementById('kpi-revenue-input').value = revenue;
+            document.getElementById('kpi-expenses-input').value = expenses;
+            
+            document.getElementById('kpi-modal').style.display = 'flex';
+        }
+
+        function editRevenueSection() {
+            document.getElementById('revenue-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('revenue-modal').style.display = 'flex';
+        }
+
+        function editExpenseSection() {
+            document.getElementById('expense-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('expense-modal').style.display = 'flex';
+        }
+
+        function editPeriodAnalysis() {
+            const revenueMonth = parseFloat(document.getElementById('period-revenue-month').textContent.replace(' $', '')) || 0;
+            const expenseMonth = parseFloat(document.getElementById('period-expense-month').textContent.replace(' $', '')) || 0;
+            const revenuePrev = parseFloat(document.getElementById('period-revenue-prev').textContent.replace(' $', '')) || 0;
+            const expensePrev = parseFloat(document.getElementById('period-expense-prev').textContent.replace(' $', '')) || 0;
+            
+            document.getElementById('period-revenue-month-input').value = revenueMonth;
+            document.getElementById('period-expense-month-input').value = expenseMonth;
+            document.getElementById('period-revenue-prev-input').value = revenuePrev;
+            document.getElementById('period-expense-prev-input').value = expensePrev;
+            
+            document.getElementById('period-modal').style.display = 'flex';
+        }
+
+        function editBudgetSection() {
+            document.getElementById('budget-modal').style.display = 'flex';
+        }
+
+        function editTreasurySection() {
+            const initial = parseFloat(document.getElementById('treasury-initial').textContent.replace(' $', '')) || 0;
+            const inflows = parseFloat(document.getElementById('treasury-inflows').textContent.replace(' $', '')) || 0;
+            const outflows = parseFloat(document.getElementById('treasury-outflows').textContent.replace(' $', '')) || 0;
+            const debts = parseFloat(document.getElementById('total-debts').textContent.replace(' $', '')) || 0;
+            
+            document.getElementById('treasury-initial-input').value = initial;
+            document.getElementById('treasury-inflows-input').value = inflows;
+            document.getElementById('treasury-outflows-input').value = outflows;
+            document.getElementById('treasury-debts-input').value = debts;
+            
+            document.getElementById('treasury-modal').style.display = 'flex';
+        }
+
+        function editCategoryDetails() {
+            document.getElementById('category-modal').style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function saveKPIChanges() {
+            const revenue = parseFloat(document.getElementById('kpi-revenue-input').value) || 0;
+            const expenses = parseFloat(document.getElementById('kpi-expenses-input').value) || 0;
+            
+            totalEntreeInput.value = revenue;
+            totalSortieInput.value = expenses;
+            
+            localStorage.setItem('totalEntree', revenue.toString());
+            localStorage.setItem('totalSortie', expenses.toString());
+            
+            updateDashboardKPI();
+            closeModal('kpi-modal');
+        }
+
+        function saveRevenue() {
+            const date = document.getElementById('revenue-date').value;
+            const description = document.getElementById('revenue-description').value;
+            const amount = parseFloat(document.getElementById('revenue-amount').value);
+            const category = document.getElementById('revenue-category').value;
+            
+            if (!date || !description || !amount) {
+                alert('Veuillez remplir tous les champs.');
+                return;
+            }
+            
+            // Ajouter comme revenu (on peut l'ajouter aux entrées totales ou créer une entrée spéciale)
+            const currentRevenue = parseFloat(totalEntreeInput.value) || 0;
+            totalEntreeInput.value = (currentRevenue + amount).toFixed(2);
+            localStorage.setItem('totalEntree', totalEntreeInput.value);
+            
+            updateDashboardKPI();
+            closeModal('revenue-modal');
+            
+            // Reset form
+            document.getElementById('revenue-description').value = '';
+            document.getElementById('revenue-amount').value = '';
+        }
+
+        function saveExpense() {
+            const date = document.getElementById('expense-date').value;
+            const libelle = document.getElementById('expense-description').value;
+            const montant = parseFloat(document.getElementById('expense-amount').value);
+            const category = document.getElementById('expense-category').value;
+            
+            if (!date || !libelle || !montant) {
+                alert('Veuillez remplir tous les champs.');
+                return;
+            }
+            
+            const newExpense = {
+                id: expenseId++,
+                date,
+                libelle,
+                category,
+                montant
+            };
+            
+            expenses.push(newExpense);
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+            
+            const totalEffectue = updateTotals();
+            const solde = updateSolde();
+            updateDashboard(totalEffectue, solde);
+            renderExpenses();
+            
+            closeModal('expense-modal');
+            
+            // Reset form
+            document.getElementById('expense-description').value = '';
+            document.getElementById('expense-amount').value = '';
+        }
+
+        function savePeriodChanges() {
+            const revenueMonth = parseFloat(document.getElementById('period-revenue-month-input').value) || 0;
+            const expenseMonth = parseFloat(document.getElementById('period-expense-month-input').value) || 0;
+            const revenuePrev = parseFloat(document.getElementById('period-revenue-prev-input').value) || 0;
+            const expensePrev = parseFloat(document.getElementById('period-expense-prev-input').value) || 0;
+            
+            totalEntreeInput.value = revenueMonth;
+            totalSortieInput.value = expenseMonth;
+            
+            localStorage.setItem('totalEntree', revenueMonth.toString());
+            localStorage.setItem('totalSortie', expenseMonth.toString());
+            
+            updateDashboardKPI();
+            closeModal('period-modal');
+        }
+
+        function saveBudget() {
+            const category = document.getElementById('budget-category').value;
+            const amount = parseFloat(document.getElementById('budget-amount').value);
+            
+            if (!amount) {
+                alert('Veuillez saisir un montant.');
+                return;
+            }
+            
+            budgetForecasts[category] = amount;
+            localStorage.setItem('budgetForecasts', JSON.stringify(budgetForecasts));
+            
+            renderBudgetTable();
+            updateDashboardKPI();
+            closeModal('budget-modal');
+            
+            document.getElementById('budget-amount').value = '';
+        }
+
+        function saveTreasuryChanges() {
+            const initial = parseFloat(document.getElementById('treasury-initial-input').value) || 0;
+            const inflows = parseFloat(document.getElementById('treasury-inflows-input').value) || 0;
+            const outflows = parseFloat(document.getElementById('treasury-outflows-input').value) || 0;
+            const debts = parseFloat(document.getElementById('treasury-debts-input').value) || 0;
+            
+            // Mettre à jour les valeurs dans le localStorage et les inputs
+            totalEntreeInput.value = inflows;
+            totalSortieInput.value = outflows;
+            
+            localStorage.setItem('totalEntree', inflows.toString());
+            localStorage.setItem('totalSortie', outflows.toString());
+            
+            updateDashboardKPI();
+            closeModal('treasury-modal');
+        }
+
+        function saveCategoryChanges() {
+            const category = document.getElementById('category-select').value;
+            const budget = parseFloat(document.getElementById('category-budget-input').value) || 0;
+            const target = parseFloat(document.getElementById('category-target-input').value) || 0;
+            
+            budgetForecasts[category] = budget;
+            localStorage.setItem('budgetForecasts', JSON.stringify(budgetForecasts));
+            
+            updateDashboardKPI();
+            closeModal('category-modal');
+            
+            document.getElementById('category-budget-input').value = '';
+            document.getElementById('category-target-input').value = '';
+        }
+    </script>
+</body>
+</html>
